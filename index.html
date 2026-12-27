@@ -303,6 +303,9 @@ function stopAngelThumpPolling() {
     if (atPollTimer) { clearInterval(atPollTimer); atPollTimer = null; }
 }
 
+const urlParams = new URLSearchParams(window.location.search);
+let providedUser = (urlParams.get('u') || "").trim();
+
 function bootPlayer() {
     if (isListening) return;
     isListening = true;
