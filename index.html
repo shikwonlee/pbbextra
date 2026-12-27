@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Live | Zone Vault</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- External Stylesheet -->
+    <style>
+:root {
+    --bg-color: #09090b;
+    --card-bg: #18181b;
+    --border-color: #27272a;
+    --hover-bg: #27272a;
+    --shadow-subtle: 0 4px 12px rgba(0, 0, 0, 0.4);
+    --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.6);
+
+    --text-main: #ffffff;
+    --text-muted: #a1a1aa;
+    --admin-color: #ef4444;
+    --input-bg: #27272a;
+    --status-online: #22c55e;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; outline: none; -webkit-tap-highlight-color: transparent; }
+
+body {
+    background-color: var(--bg-color); color: var(--text-main);
+    font-family: 'Outfit', sans-serif;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    -webkit-user-drag: none;
+}
+
+.player-layout {
+    width: 100%; max-width: 1200px; margin: 0 auto; padding: 30px 20px;
+    animation: fadeIn 0.4s ease forwards; opacity: 0; transform: translateY(10px);
+}
+@keyframes fadeIn { to { opacity: 1; transform: translateY(0); } }
+
+.back-btn {
+    display: inline-flex; align-items: center; gap: 8px; margin-bottom: 20px;
+    text-decoration: none; color: var(--text-muted); font-size: 14px; font-weight: 600;
+    transition: color 0.2s ease;
+}
+.back-btn:hover { color: var(--text-main); }
+
+#player-container {
+    width: 100%; aspect-ratio: 16/9; background: #000;
+    border-radius: 16px; overflow: hidden;
+    border: 1px solid var(--border-color); box-shadow: var(--shadow-float);
+    position: relative;
+}
+.artplayer-app { width: 100%; height: 100%; position: relative; }
+
+.meta-container {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-top: 25px; gap: 20px; flex-wrap: wrap;
+}
+.title-group { flex: 1; min-width: 250px; }
+.video-title { margin-bottom: 10px; font-size: 24px; font-weight: 700; line-height: 1.3; color: var(--text-main); }
+
+.user-badge {
+    background: var(--input-bg); padding: 8px 14px; border-radius: 8px;
+    font-size: 12px; font-weight: 600; border: 1px solid var(--border-color);
+    display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted);
+}
+.user-badge i { color: var(--status-online); }
+
+/* SERVER SELECTOR */
+.server-selector {
+    display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; align-items: center;
+}
+.server-btn {
+    padding: 10px 20px; border-radius: 8px; border: 1px solid var(--border-color);
+    background: var(--card-bg); color: var(--text-muted); font-family: inherit;
+    font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s ease;
+    display: inline-flex; align-items: center; gap: 8px;
+}
+.server-btn:hover { background: var(--hover-bg); color: var(--text-main); }
+.server-btn.active { background: var(--text-main); color: var(--bg-color); border-color: var(--text-main); }
+.server-btn .dot { width: 8px; height: 8px; border-radius: 50%; background: #52525b; transition: 0.2s; }
+.server-btn .dot.live { background: #22c55e; box-shadow: 0 0 6px 1px #22c55e; }
+.server-btn .dot.off { background: #ef4444; }
+.server-btn.disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* DOWNLOAD */
+.download-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+.download-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 16px; border: 1px solid var(--border-color);
+    border-radius: 8px; background: var(--text-main); color: var(--bg-color);
+    font-family: inherit; font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: 0.2s ease;
+}
+.download-btn:hover:not(:disabled) { opacity: 0.88; transform: translateY(-1px); }
+.download-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.download-status { color: var(--text-muted); font-size: 12px; }
+.download-status.error { color: #f87171; }
+
+/* STANDBY */
+.standby-screen {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: var(--bg-color); color: var(--text-muted); text-align: center; padding: 20px;
+}
+.standby-screen h2 { color: var(--text-main); font-size: 20px; margin-bottom: 8px; font-weight: 600; }
+.standby-screen p { font-size: 14px; }
+
+@media (max-width: 768px) {
+    .player-layout { padding: 20px 15px; }
+    .video-title { font-size: 20px; }
+    .meta-container { flex-direction: column; gap: 15px; }
+}
+    </style>
+
+    <!-- Player SDKs & Shaka DASH -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/artplayer/dist/artplayer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/shaka-player@4.12.1/dist/shaka-player.compiled.js"></script>
+</head>
+<body>
+
+    <div id="security-overlay" style="display:none;"></div>
+
+    <!-- Main Player Layout -->
+    <div class="player-layout" id="main-content" style="display: none;">
+        <a href="live_event.html" class="back-btn"><i class="fas fa-arrow-left"></i> Back to Videos</a>
+
+        <div id="player-container">
+            <div class="artplayer-app"></div>
+        </div>
+
+        <div class="server-selector" id="server-selector"></div>
+
+        <div class="download-row">
+            <button class="download-btn" id="download-btn" type="button" onclick="downloadCurrentMedia()" disabled>
+                <i class="fas fa-download"></i> Download Video + Subtitle
+            </button>
+            <span class="download-status" id="download-status" role="status" aria-live="polite"></span>
+        </div>
+
+        <div class="meta-container">
+            <div class="title-group">
+                <div class="video-title" id="main-title">Loading...</div>
+                <div class="user-badge" id="username-badge">
+                    <i class="fas fa-user-check"></i> @username
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stream 4 DASH Controller -->
+    <script>
+let art = null;
+let dashPlayer = null;
+let dashVideo = null;
+let isListening = false;
+let isUserApproved = false;
+
+/* ========================================================================
+   DASH / CLEARKEY CONFIGURATION
+   ======================================================================== */
+const DASH_PLAYER_CONFIG = {
+    title: "Live Stream",
+    angelthumpChannel: "",
+    mpdUrl: "https://absp-live.akamaized.net/dash/live/2099522/pbbcollaballaccesslivestream/manifest.mpd?hdntl=exp=1798430489~acl=%2f*~id=ca56e9a0-851b-4fb0-b187-8712669fc789~data=hdntl~hmac=c68605985feed32be9628d22f21f8253f786b7e367770577a58e246ab4e48fa7&app_bundle=&app_name=iwant&app_store_url=&channel_name=PBBCollab30Extra&conparid=09f9149f-acaa-42ca-a18f-5e2735f5de6a&contentType=Live&content_id=09f9149f-acaa-42ca-a18f-5e2735f5de6a&content_livestream=1&content_producer_name=ABS-CBN&coppa=0&did=ce71ff38-a067-505a-aa5c-2ae6c279a4d6&dnt=0&dur=50400&gdpr=0&gdpr_consent=0&genre=Reality&ifa_type=PPID&language=fil&lmt=0&network_name=ABS-CBN&pmxd=%7B%7BPOD_MAX_DUR_MILLIS%7D%7D&rating=PG&sid=ca56e9a0-851b-4fb0-b187-8712669fc789&title=PBBCollab30Extra&ua=Mozilla%2F5.0%20%28Windows%20NT%2010.0%3B%20Win64%3B%20x64%3B%20rv%3A162.0%29%20Gecko%2F20100101%20Firefox%2F162.0&url=https%3A%2F%2Fwww.iwanttfc.com%2Fcontent%2F09f9149f-acaa-42ca-a18f-5e2735f5de6a&us_privacy=1---&sentinel=awake",
+    clearKey: {
+        keyId: "b75e0a8315d0499b834c00a3d5b91935",
+        key: "39876c3c4f32a11dee56078febbb67dd",
+    },
+    subtitleFiles: {
+        en: "",
+        fil: "",
+    },
+    downloadUrl: "",
+    subtitleDownloadUrl: "",
+    defaultSubtitleLanguage: "en",
+};
+
+function destroyDashPlayer() {
+    if (dashPlayer) {
+        dashPlayer.destroy().catch(() => {});
+        dashPlayer = null;
+    }
+    dashVideo = null;
+}
+
+let currentServer = null;
+let currentEventData = {
+    angelthump_channel: "",
+    stream_url: "",
+    stream_subtitle: "",
+    download_url: "",
+    download_subtitle: "",
+};
+let activeMediaUrl = "";
+let activeSubtitleUrl = "";
+let downloadInProgress = false;
+
+const AT_POLL_MS = 5000;
+let atPollTimer = null;
+let atSessionKey = null;
+let atIsLive = false;
+
+function regionHost(server) {
+    const map = { nyc:'nyc3', sfo:'sfo3', ams:'ams3', tor:'tor1', blr:'blr1', syd:'syd1', fra:'fra1', lon:'lon1', sgp:'sgp1' };
+    const prefix = (server || '').split('-')[0];
+    return map[prefix] || (prefix + '1');
+}
+
+function deriveManifest(data) {
+    const user = data && data.user, ingest = data && data.ingest;
+    if (!user || !ingest || data.type !== 'live') return null;
+    const segment = btoa(data.createdAt + user.username) + '_' + user.username;
+    const host = regionHost(ingest.server);
+    return { url: 'https://' + host + '.angelthump.com/hls/' + segment + '/index.m3u8', sessionKey: data.createdAt };
+}
+
+async function fetchAngelThumpStream(channel) {
+    const endpoint = 'https://api.angelthump.com/v2/streams/' + encodeURIComponent(channel);
+    try {
+        const res = await fetch(endpoint, { cache: 'no-store' });
+        if (res.status === 404) return { offline: true };
+        if (!res.ok) throw new Error('status ' + res.status);
+        return await res.json();
+    } catch (err) {
+        try {
+            const res2 = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(endpoint), { cache: 'no-store' });
+            if (res2.status === 404) return { offline: true };
+            if (!res2.ok) throw new Error('proxy status ' + res2.status);
+            return await res2.json();
+        } catch (err2) {
+            throw err2;
+        }
+    }
+}
+
+async function pollAngelThump() {
+    const channel = currentEventData.angelthump_channel;
+    if (!channel) return;
+
+    let data;
+    try {
+        data = await fetchAngelThumpStream(channel);
+    } catch (e) {
+        return;
+    }
+
+    if (!data || data.offline) {
+        setAngelThumpLive(false);
+        return;
+    }
+
+    const manifest = deriveManifest(data);
+    if (!manifest) {
+        setAngelThumpLive(false);
+        return;
+    }
+
+    setAngelThumpLive(true, data.title || data.stream_title || null);
+
+    if (manifest.sessionKey !== atSessionKey) {
+        atSessionKey = manifest.sessionKey;
+        if (currentServer === 1) {
+            attachStream(manifest.url, null);
+        }
+    }
+}
+
+function setAngelThumpLive(isLive, liveTitle) {
+    const changed = atIsLive !== isLive;
+    atIsLive = isLive;
+    updateServerButtons();
+
+    if (!isLive) {
+        atSessionKey = null;
+        if (currentServer === 1) {
+            showStandby("Server 1 is offline.", "Auto-checking every " + (AT_POLL_MS/1000) + "s — this page will connect automatically once it goes live.");
+        }
+    } else if (changed && liveTitle) {
+        document.getElementById("main-title").innerText = liveTitle;
+    }
+}
+
+function startAngelThumpPolling() {
+    if (atPollTimer) clearInterval(atPollTimer);
+    if (!currentEventData.angelthump_channel) return;
+    pollAngelThump();
+    atPollTimer = setInterval(pollAngelThump, AT_POLL_MS);
+}
+
+function stopAngelThumpPolling() {
+    if (atPollTimer) { clearInterval(atPollTimer); atPollTimer = null; }
+}
+
+function bootPlayer() {
+    if (isListening) return;
+    isListening = true;
+    isUserApproved = true;
+
+    document.getElementById("security-overlay").style.display = "none";
+    document.getElementById("main-content").style.display = "block";
+
+    const badge = document.getElementById("username-badge");
+    if (badge) {
+        if (providedUser) badge.innerHTML = `<i class="fas fa-user-check"></i> ${providedUser.replace(/[<>&"]/g, "")}`;
+        else badge.style.display = "none";
+    }
+
+    startListeningToEvent();
+}
+
+(function initAccess() {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootPlayer);
+    else bootPlayer();
+})();
+
+function startListeningToEvent() {
+    document.getElementById("main-title").innerText = DASH_PLAYER_CONFIG.title || "Live Stream";
+
+    currentEventData.angelthump_channel = (DASH_PLAYER_CONFIG.angelthumpChannel || "").trim();
+    currentEventData.stream_url = getConfiguredDashUrl();
+    currentEventData.stream_subtitle = "";
+    currentEventData.download_url = normalizeMediaUrl(DASH_PLAYER_CONFIG.downloadUrl || "");
+    currentEventData.download_subtitle = normalizeMediaUrl(DASH_PLAYER_CONFIG.subtitleDownloadUrl || "");
+
+    renderServerButtons();
+    updateDownloadButton();
+
+    if (currentEventData.angelthump_channel) {
+        selectServer(1);
+    } else if (currentEventData.stream_url) {
+        selectServer(2);
+    } else {
+        showStandby("No video sources configured yet.", "Paste your .mpd URL in DASH_PLAYER_CONFIG.");
+    }
+}
+
+function renderServerButtons() {
+    const wrap = document.getElementById("server-selector");
+    if (!wrap) return;
+
+    const hasAT = !!currentEventData.angelthump_channel;
+    const hasAdmin = !!currentEventData.stream_url;
+
+    if (!hasAT && !hasAdmin) { wrap.style.display = "none"; return; }
+    wrap.style.display = "flex";
+
+    wrap.innerHTML = `
+        <button class="server-btn ${currentServer === 1 ? 'active' : ''} ${!hasAT ? 'disabled' : ''}" onclick="${hasAT ? 'selectServer(1)' : ''}">
+            <span class="dot ${hasAT ? (atIsLive ? 'live' : 'off') : ''}"></span> Server 1
+        </button>
+        <button class="server-btn ${currentServer === 2 ? 'active' : ''} ${!hasAdmin ? 'disabled' : ''}" onclick="${hasAdmin ? 'selectServer(2)' : ''}">
+            <span class="dot ${hasAdmin ? 'live' : ''}"></span> Server 2
+        </button>
+    `;
+}
+
+function updateServerButtons() {
+    renderServerButtons();
+}
+
+function selectServer(serverNum) {
+    if (!isUserApproved) return;
+    currentServer = serverNum;
+    stopAngelThumpPolling();
+    renderServerButtons();
+
+    if (serverNum === 1) {
+        if (!currentEventData.angelthump_channel) return;
+        atSessionKey = null;
+        showStandby("Connecting to Server 1…", "Please wait while we check the stream.");
+        startAngelThumpPolling();
+    } else if (serverNum === 2) {
+        if (!currentEventData.stream_url) return;
+        attachStream(currentEventData.stream_url, currentEventData.stream_subtitle);
+    }
+}
+
+function showStandby(title, sub) {
+    if (!isUserApproved) return;
+    if (art) { art.destroy(true); art = null; }
+    activeMediaUrl = "";
+    activeSubtitleUrl = "";
+    updateDownloadButton();
+    const container = document.getElementById("player-container");
+    container.innerHTML = `
+        <div class="standby-screen">
+            <i class="fas fa-film" style="font-size: 32px; margin-bottom: 16px; opacity: 0.5;"></i>
+            <h2>${title}</h2>
+            <p>${sub || ''}</p>
+        </div>
+    `;
+}
+
+function attachStream(videoUrl, subtitleUrl) {
+    if (!isUserApproved) return;
+
+    videoUrl = normalizeMediaUrl(videoUrl);
+    subtitleUrl = normalizeMediaUrl(subtitleUrl);
+    activeMediaUrl = videoUrl;
+    activeSubtitleUrl = subtitleUrl;
+    updateDownloadButton();
+    const container = document.getElementById("player-container");
+
+    if (art) {
+        art.destroy(true);
+        art = null;
+    }
+    destroyDashPlayer();
+
+    if (!videoUrl || videoUrl.trim() === "") {
+        showStandby("No Video", "This source hasn't been set up yet.");
+        return;
+    }
+
+    container.innerHTML = `<div class="artplayer-app"></div>`;
+    setupArtplayer(videoUrl, subtitleUrl);
+}
+
+function normalizeMediaUrl(url) {
+    const value = (url || "").trim();
+    if (!value) return "";
+    if (value.startsWith("://")) return "https" + value;
+    if (value.startsWith("ps://")) return "htt" + value;
+    if (value.startsWith("//")) return window.location.protocol + value;
+    return value;
+}
+
+function getConfiguredDashUrl() {
+    return normalizeMediaUrl(DASH_PLAYER_CONFIG.mpdUrl);
+}
+
+function isManifestUrl(url) {
+    return /\.(?:m3u8|mpd)(?:$|[?#])/i.test((url || "").trim());
+}
+
+function getDownloadFileName(url, fallbackName) {
+    try {
+        const pathname = new URL(url, window.location.href).pathname;
+        const lastPart = decodeURIComponent(pathname.split("/").pop() || "").trim();
+        if (lastPart && !isManifestUrl(lastPart)) return lastPart.replace(/[^a-z0-9._-]/gi, "_");
+    } catch (error) {
+        console.debug("Could not derive a download filename.");
+    }
+    return fallbackName;
+}
+
+function getSubtitleDownloadUrl() {
+    return currentEventData.download_subtitle
+        || activeSubtitleUrl
+        || normalizeMediaUrl(DASH_PLAYER_CONFIG.subtitleDownloadUrl)
+        || normalizeMediaUrl((DASH_PLAYER_CONFIG.subtitleFiles || {}).fil)
+        || normalizeMediaUrl((DASH_PLAYER_CONFIG.subtitleFiles || {}).en);
+}
+
+function setDownloadStatus(message, isError) {
+    const status = document.getElementById("download-status");
+    if (!status) return;
+    status.textContent = message || "";
+    status.classList.toggle("error", !!isError);
+}
+
+function updateDownloadButton() {
+    const button = document.getElementById("download-btn");
+    if (!button) return;
+    const source = currentEventData.download_url || activeMediaUrl || currentEventData.stream_url;
+    const hasDirectVideoFile = !!source && !isManifestUrl(source);
+    button.disabled = !isUserApproved || !hasDirectVideoFile || downloadInProgress;
+    button.title = hasDirectVideoFile
+        ? "Download the authorized video file and subtitle"
+        : "Configure an authorized direct MP4/WebM download URL";
+}
+
+function saveBlob(blob, filename) {
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = filename;
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
+}
+
+async function downloadFile(url, filename) {
+    const response = await fetch(url, { cache: "no-store", credentials: "same-origin" });
+    if (!response.ok) throw new Error(`Download failed (${response.status})`);
+    const blob = await response.blob();
+    if (!blob.size) throw new Error("The downloaded file is empty.");
+    saveBlob(blob, filename);
+}
+
+async function downloadCurrentMedia() {
+    if (downloadInProgress || !isUserApproved) return;
+
+    const videoUrl = currentEventData.download_url || activeMediaUrl || currentEventData.stream_url;
+    const subtitleUrl = getSubtitleDownloadUrl();
+    if (!videoUrl) {
+        setDownloadStatus("No video source is available.", true);
+        return;
+    }
+
+    if (isManifestUrl(videoUrl) && !currentEventData.download_url) {
+        setDownloadStatus("This stream is a manifest. Add an authorized MP4/download_url to enable video download.", true);
+        if (subtitleUrl && !isManifestUrl(subtitleUrl)) {
+            try {
+                await downloadFile(subtitleUrl, getDownloadFileName(subtitleUrl, "subtitles.vtt"));
+            } catch (error) {
+                console.error("Subtitle download failed", error);
+            }
+        }
+        return;
+    }
+
+    downloadInProgress = true;
+    updateDownloadButton();
+    setDownloadStatus("Preparing downloads…", false);
+
+    try {
+        const title = (document.getElementById("main-title")?.textContent || "video")
+            .trim().replace(/[^a-z0-9._-]+/gi, "_").replace(/^_|_$/g, "") || "video";
+        const extension = /\.([a-z0-9]+)(?:$|[?#])/i.exec(videoUrl)?.[1] || "mp4";
+        await downloadFile(videoUrl, `${title}.${extension}`);
+
+        if (subtitleUrl && !isManifestUrl(subtitleUrl)) {
+            await new Promise((resolve) => window.setTimeout(resolve, 350));
+            const subtitleName = getDownloadFileName(subtitleUrl, `${title}.vtt`);
+            await downloadFile(subtitleUrl, subtitleName);
+            setDownloadStatus("Video and subtitle downloads started.", false);
+        } else {
+            setDownloadStatus("Video download started. No separate subtitle file was provided.", false);
+        }
+    } catch (error) {
+        console.error("Media download failed", error);
+        setDownloadStatus("Download failed. Check CORS or provide a server-side download_url.", true);
+    } finally {
+        downloadInProgress = false;
+        updateDownloadButton();
+    }
+}
+
+function isDashSource(url) {
+    return /\.mpd(?:$|[?#])/i.test((url || "").trim());
+}
+
+function normalizeSubtitleLanguage(language) {
+    const value = (language || "").toLowerCase();
+    if (["fil", "tl", "tgl", "filipino", "tagalog"].includes(value)) return "fil";
+    if (["en", "eng", "english"].includes(value)) return "en";
+    return value;
+}
+
+function subtitleLabel(track) {
+    const language = normalizeSubtitleLanguage(track.language);
+    return language === "fil" ? "Filipino" : language === "en" ? "English" : (track.label || track.language || "Subtitle");
+}
+
+async function addConfiguredSubtitleFiles(player) {
+    const files = DASH_PLAYER_CONFIG.subtitleFiles || {};
+    const requests = Object.entries(files)
+        .filter(([, url]) => (url || "").trim())
+        .map(([language, url]) => {
+            const subtitleUrl = url.trim();
+            return player.addTextTrackAsync(
+                subtitleUrl, 
+                normalizeSubtitleLanguage(language), 
+                "subtitle", 
+                inferSidecarSubtitleMime(subtitleUrl), 
+                null, 
+                language === "fil" ? "Filipino" : "English"
+            );
+        });
+    await Promise.all(requests);
+}
+
+function inferSidecarSubtitleMime(url) {
+    const path = (url || "").split(/[?#]/)[0].toLowerCase();
+    if (path.endsWith(".srt")) return "application/x-subrip";
+    if (path.endsWith(".ttml") || path.endsWith(".xml")) return "application/ttml+xml";
+    return "text/vtt";
+}
+
+function configureDashSubtitleSelector(player, artInstance) {
+    const detectedTracks = player.getTextTracks();
+    if (!detectedTracks || !detectedTracks.length) return;
+
+    const preferredLanguage = normalizeSubtitleLanguage(DASH_PLAYER_CONFIG.defaultSubtitleLanguage) || "en";
+    let selectedIndex = detectedTracks.findIndex((track) => normalizeSubtitleLanguage(track.language) === preferredLanguage);
+    if (selectedIndex === -1) {
+        selectedIndex = detectedTracks.findIndex((track) => normalizeSubtitleLanguage(track.language) === "en");
+    }
+    if (selectedIndex === -1) selectedIndex = 0;
+
+    // Tiyaking active at visible
+    player.selectTextTrack(detectedTracks[selectedIndex]);
+    player.setTextTrackVisibility(true);
+
+    const selectorItems = [
+        { default: false, html: "Off", index: -1 },
+        ...detectedTracks.map((track, index) => ({
+            default: index === selectedIndex,
+            html: subtitleLabel(track),
+            index
+        }))
+    ];
+
+    artInstance.controls.update({
+        name: "dash-subtitles",
+        index: 21,
+        position: "right",
+        html: "Subtitles",
+        selector: selectorItems,
+        onSelect: function (item) {
+            if (item.index === -1) {
+                player.setTextTrackVisibility(false);
+            } else if (detectedTracks[item.index]) {
+                player.selectTextTrack(detectedTracks[item.index]);
+                player.setTextTrackVisibility(true);
+            }
+            return item.html;
+        }
+    });
+}
+
+function configureDashQualityControl(player, artInstance) {
+    const byHeight = new Map();
+    player.getVariantTracks().forEach((track) => {
+        if (track.height && !byHeight.has(track.height)) byHeight.set(track.height, track);
+    });
+
+    const qualityTracks = Array.from(byHeight.values()).sort((a, b) => b.height - a.height);
+    if (!qualityTracks.length) return;
+
+    artInstance.controls.update({
+        name: "quality",
+        index: 20,
+        position: "right",
+        html: "Auto",
+        selector: [
+            { default: true, html: "Auto", index: -1 },
+            ...qualityTracks.map((track, index) => ({ default: false, html: `${track.height}p`, index })),
+        ],
+        onSelect: function (item) {
+            if (item.index === -1) {
+                player.configure({ abr: { enabled: true } });
+            } else if (qualityTracks[item.index]) {
+                player.configure({ abr: { enabled: false } });
+                player.selectVariantTrack(qualityTracks[item.index], true);
+            }
+            return item.html;
+        }
+    });
+}
+
+async function setupDashPlayer(streamUrl, artInstance, nativeVideo) {
+    const video = nativeVideo || artInstance.video;
+    if (!video || !window.shaka) {
+        showStandby("DASH player unavailable", "Shaka Player could not be loaded.");
+        return;
+    }
+
+    shaka.polyfill.installAll();
+    if (!shaka.Player.isBrowserSupported()) {
+        showStandby("Browser not supported", "This browser does not support protected MPEG-DASH playback.");
+        return;
+    }
+
+    forceLiveAutoplay(video);
+
+    const player = new shaka.Player(video);
+    dashPlayer = player;
+    dashVideo = video;
+
+    const clearKeys = {};
+    const keyId = (DASH_PLAYER_CONFIG.clearKey.keyId || "").trim();
+    const key = (DASH_PLAYER_CONFIG.clearKey.key || "").trim();
+    if (keyId && key) clearKeys[keyId] = key;
+
+    // Subtitle Container Host
+    const textHost = (artInstance && artInstance.template && artInstance.template.$player)
+                     || video.parentElement 
+                     || document.getElementById("player-container");
+
+    if (textHost && shaka.text && shaka.text.UITextDisplayer) {
+        textHost.style.position = textHost.style.position || "relative";
+        player.setVideoContainer(textHost);
+        player.configure({
+            textDisplayFactory: () => new shaka.text.UITextDisplayer(video, textHost)
+        });
+    }
+
+    // Critical: alwaysStreamText & live stream gap configurations
+    player.configure({
+        drm: { clearKeys },
+        streaming: {
+            bufferingGoal: 15,
+            rebufferingGoal: 4,
+            alwaysStreamText: true,
+            jumpLargeGaps: true,
+            smallGapLimit: 1.5
+        }
+    });
+
+    player.addEventListener("error", (event) => {
+        console.error("DASH playback error", event.detail || event);
+    });
+
+    try {
+        await player.load(streamUrl);
+        configureDashQualityControl(player, artInstance);
+        await addConfiguredSubtitleFiles(player);
+        configureDashSubtitleSelector(player, artInstance);
+        forceLiveAutoplay(video);
+    } catch (error) {
+        console.error("Unable to load DASH stream", error);
+        showStandby("Unable to start DASH stream", "Verify the authorized MPD URL and ClearKey configuration block.");
+    }
+}
+
+function hlsSubtitleLabel(track) {
+    const language = normalizeSubtitleLanguage(track.lang || track.language);
+    if (language === "fil") return "Filipino";
+    if (language === "en") return "English";
+    return track.name || track.label || track.lang || track.language || "Subtitle";
+}
+
+function configureHlsSubtitleControl(hls, art) {
+    const tracks = hls.subtitleTracks || [];
+    if (!tracks.length) return;
+
+    const preferredLanguage = normalizeSubtitleLanguage(DASH_PLAYER_CONFIG.defaultSubtitleLanguage) || "en";
+    const preferredIndex = tracks.findIndex((track) => normalizeSubtitleLanguage(track.lang || track.language) === preferredLanguage);
+    const englishIndex = tracks.findIndex((track) => normalizeSubtitleLanguage(track.lang || track.language) === "en");
+    const selectedIndex = preferredIndex >= 0 ? preferredIndex : (englishIndex >= 0 ? englishIndex : 0);
+
+    const selector = [
+        { default: false, html: "Off", index: -1 },
+        ...tracks.map((track, index) => ({ default: index === selectedIndex, html: hlsSubtitleLabel(track), index })),
+    ];
+
+    hls.subtitleDisplay = true;
+    hls.subtitleTrack = selectedIndex;
+    art.controls.update({
+        name: "subtitles",
+        index: 21,
+        position: "right",
+        html: "Subtitles",
+        selector,
+        onSelect: function (item) {
+            hls.subtitleTrack = item.index;
+            hls.subtitleDisplay = item.index !== -1;
+            return item.html;
+        }
+    });
+}
+
+function injectLiveOnlyStyles() {
+    if (document.getElementById("live-only-style")) return;
+    const style = document.createElement("style");
+    style.id = "live-only-style";
+    style.textContent = `
+        .art-control-playAndPause,
+        .art-control-progress,
+        .art-control-time,
+        .art-state,
+        .art-mini-progress-bar,
+        .art-progress,
+        .youtube-progress { display: none !important; }
+
+        /* Fixed Subtitles: Always visible, properly stacked above video */
+        .shaka-text-container {
+            position: absolute !important;
+            bottom: 70px !important;
+            left: 0 !important;
+            right: 0 !important;
+            width: 100% !important;
+            pointer-events: none !important;
+            z-index: 99 !important;
+            text-align: center !important;
+        }
+
+        .shaka-text-container div,
+        .shaka-text-container span {
+            background: transparent !important;
+            background-color: transparent !important;
+            color: #ffffff !important;
+            font-family: 'Outfit', sans-serif !important;
+            font-weight: 700 !important;
+            font-size: clamp(18px, 2.8vw, 32px) !important;
+            line-height: 1.35 !important;
+            text-shadow: 
+                -2px -2px 0 #000,
+                 2px -2px 0 #000,
+                -2px  2px 0 #000,
+                 2px  2px 0 #000,
+                 0px  3px 8px rgba(0, 0, 0, 0.95) !important;
+        }
+
+        video::cue {
+            background: transparent !important;
+            background-color: transparent !important;
+            color: #ffffff !important;
+            font-family: 'Outfit', sans-serif !important;
+            font-weight: 700 !important;
+            font-size: 22px !important;
+            text-shadow: 
+                -2px -2px 0 #000,
+                 2px -2px 0 #000,
+                -2px  2px 0 #000,
+                 2px  2px 0 #000,
+                 0px  3px 8px rgba(0, 0, 0, 0.95) !important;
+        }
+
+        .art-subtitle {
+            bottom: 70px !important;
+            z-index: 99 !important;
+            font-family: 'Outfit', sans-serif !important;
+            font-weight: 700 !important;
+        }
+        .art-subtitle * { background: transparent !important; }
+    `;
+    document.head.appendChild(style);
+}
+
+function forceLiveAutoplay(video) {
+    if (!video) return;
+    video.autoplay = true;
+    video.playsInline = true;
+    video.setAttribute("playsinline", "");
+    video.muted = false;
+
+    const unmuteOnGesture = () => {
+        video.muted = false;
+        video.play().catch(() => {});
+        ["pointerdown", "touchstart", "keydown", "click"].forEach((e) => document.removeEventListener(e, unmuteOnGesture, true));
+    };
+
+    video.play().catch(() => {
+        video.muted = true;
+        video.play().catch(() => {});
+        ["pointerdown", "touchstart", "keydown", "click"].forEach((e) => document.addEventListener(e, unmuteOnGesture, true));
+    });
+
+    if (!video.__liveLocked) {
+        video.__liveLocked = true;
+        video.addEventListener("pause", () => {
+            if (!video.ended) video.play().catch(() => {});
+        });
+    }
+}
+
+function setupArtplayer(streamUrl, subtitleUrl) {
+    art = new Artplayer({
+        container: '.artplayer-app',
+        url: streamUrl,
+        type: isDashSource(streamUrl) ? 'mpd' : 'm3u8',
+        autoplay: true,
+        muted: false,
+        playsInline: true,
+        hotkey: false,
+
+        fullscreen: true,
+        fullscreenWeb: false,
+        volume: 0.8,
+        setting: true,
+        pip: false,
+        playbackRate: true,
+        aspectRatio: false,
+        miniProgressBar: false,
+
+        isLive: true,
+        theme: '#ffffff',
+
+        subtitle: subtitleUrl ? {
+            url: subtitleUrl,
+            type: 'vtt',
+            style: {
+                fontSize: '25px',
+                color: '#fff',
+                background: 'transparent',
+                bottom: '70px',
+                WebkitTextStroke: '1.5px rgba(0,0,0,0.95)',
+                paintOrder: 'stroke fill',
+                textShadow: '0 3px 6px rgba(0,0,0,0.9), 0 4px 14px rgba(0,0,0,0.7)',
+            },
+            encoding: 'utf-8',
+        } : {},
+
+        customType: {
+            mpd: function (video, url, artInstance) {
+                void setupDashPlayer(url, artInstance, video);
+            },
+            m3u8: function (video, url, artInstance) {
+                forceLiveAutoplay(video);
+
+                if (Hls.isSupported()) {
+                    if (artInstance.hls) artInstance.hls.destroy();
+                    const hls = new Hls();
+                    hls.loadSource(url); 
+                    hls.attachMedia(video); 
+                    artInstance.hls = hls;
+
+                    hls.on(Hls.Events.ERROR, function (evt, data) {
+                        if (!data.fatal) return;
+                        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+                            hls.startLoad();
+                        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                            hls.recoverMediaError();
+                        } else {
+                            if (currentServer === 1) {
+                                showStandby("Reconnecting…", "Waiting for the stream to come back.");
+                            }
+                        }
+                    });
+
+                    hls.on(Hls.Events.MANIFEST_PARSED, function () {
+                        let levels = hls.levels.map((l, i) => ({ default: false, html: l.height + 'p', index: i }));
+                        levels.unshift({ default: true, html: 'Auto', index: -1 });
+                        artInstance.controls.update({
+                            name: 'quality', index: 20, position: 'right', html: 'Auto',
+                            selector: levels, onSelect: function (item) { hls.currentLevel = item.index; return item.html; }
+                        });
+                        configureHlsSubtitleControl(hls, artInstance);
+                    });
+                } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                    video.src = url;
+                    video.play().catch(() => {});
+                }
+            }
+        },
+        layers: [],
+    });
+
+    injectLiveOnlyStyles();
+    art.on('ready', () => forceLiveAutoplay(art.video));
+
+    art.on('fullscreen', (state) => {
+        if (state) {
+            if (screen.orientation && screen.orientation.lock) {
+                screen.orientation.lock('landscape').catch(() => {});
+            }
+        } else {
+            if (screen.orientation && screen.orientation.unlock) {
+                screen.orientation.unlock();
+            }
+        }
+    });
+}
+    </script>
+</body>
+</html>
